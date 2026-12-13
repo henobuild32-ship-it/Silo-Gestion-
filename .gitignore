@@ -48,3 +48,5 @@ supabase/.temp/
 /.env
 .vercel
 .env*
+# Keep the independent ISIPA application out of the Silo repository.
+/isipa-presences-l1-ia/
