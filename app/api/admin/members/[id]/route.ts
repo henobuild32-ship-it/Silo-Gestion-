@@ -15,7 +15,7 @@ async function readMember(request: NextRequest, context: RouteContext) {
 
   const supabase = getSupabaseAdmin();
   const { data: member, error: memberError } = await supabase.from("members")
-    .select("id,member_number,nom,postnom,prenom,sexe,date_naissance,etat_civil,telephone,telephone_secondaire,adresse,commune,quartier,email,photo_path,categories:member_categories(category),frequentation_depuis,date_debut_service,fonction,responsable_actuel,observations,status,validated_by,validated_at,created_at,updated_at")
+    .select("id,member_number,nom,postnom,prenom,sexe,date_naissance,etat_civil,telephone,telephone_secondaire,adresse,commune,nationalite,quartier,email,photo_path,categories:member_categories(category),frequentation_depuis,date_debut_service,fonction,responsable_actuel,observations,status,validated_by,validated_at,created_at,updated_at")
     .eq("id", id).maybeSingle();
   if (memberError) throw memberError;
   if (!member) throw new ApiError(404, "Fiche introuvable.");

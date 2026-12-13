@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
       prenom: String(form.get("prenom") ?? ""), sexe: String(form.get("sexe") ?? ""),
       date_naissance: String(form.get("date_naissance") ?? ""), etat_civil: String(form.get("etat_civil") ?? ""),
       telephone: String(form.get("telephone") ?? ""), telephone_secondaire: String(form.get("telephone_secondaire") ?? ""),
-      adresse: String(form.get("adresse") ?? ""), commune: String(form.get("commune") ?? ""), quartier: String(form.get("quartier") ?? ""),
+      adresse: String(form.get("adresse") ?? ""), commune: String(form.get("commune") ?? ""), nationalite: String(form.get("nationalite") ?? ""), quartier: String(form.get("quartier") ?? ""),
       email: String(form.get("email") ?? ""), frequentation_depuis: String(form.get("frequentation_depuis") ?? ""),
       date_debut_service: String(form.get("date_debut_service") ?? ""), fonction: String(form.get("fonction") ?? ""),
       responsable_actuel: String(form.get("responsable_actuel") ?? ""), observations: String(form.get("observations") ?? ""),

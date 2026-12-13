@@ -4,12 +4,13 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent,
 import { useParams } from "next/navigation";
 import { Camera, CheckCircle2, ChevronLeft, ChevronRight, Church, ImagePlus, LockKeyhole, Trash2, UserRound, UsersRound } from "lucide-react";
 import { ChurchLogo } from "@/components/church-logo";
+import { kinshasaCommunes } from "@/lib/kinshasa-communes";
 
 type Department = { id: string; name: string };
 type Values = Record<string, string>;
 const initialValues: Values = {
   nom: "", postnom: "", prenom: "", sexe: "", date_naissance: "", etat_civil: "", telephone: "", telephone_secondaire: "",
-  adresse: "", commune: "", quartier: "", email: "", frequentation_depuis: "", date_debut_service: "", fonction: "", responsable_actuel: "", observations: "",
+  adresse: "", commune: "", nationalite: "Congolaise", nationalite_autre: "", quartier: "", email: "", frequentation_depuis: "", date_debut_service: "", fonction: "", responsable_actuel: "", observations: "",
 };
 
 export default function WorkerRegistrationPage() {
@@ -37,7 +38,12 @@ export default function WorkerRegistrationPage() {
         setDepartments(data.departments ?? []);
         if (data.mode === "correction") {
           setIsCorrection(true);
-          setValues({ ...initialValues, ...(data.data ?? {}) });
+          const corrected = { ...initialValues, ...(data.data ?? {}) };
+          if (corrected.nationalite && corrected.nationalite !== "Congolaise") {
+            corrected.nationalite_autre = corrected.nationalite;
+            corrected.nationalite = "Autre";
+          }
+          setValues(corrected);
           setSelected(data.departmentIds ?? []);
         }
       })
@@ -88,9 +94,12 @@ export default function WorkerRegistrationPage() {
 
   async function submit() {
     if (!confirmed) { setError("Confirmez l’exactitude des informations."); return; }
+    if (!values.nationalite || (values.nationalite === "Autre" && !values.nationalite_autre.trim())) { setError("Précisez votre nationalité."); setStep(0); return; }
     setBusy(true); setError("");
     const form = new FormData();
-    Object.entries(values).forEach(([key, value]) => form.set(key, value));
+    const submittedValues: Values = { ...values, nationalite: values.nationalite === "Autre" ? values.nationalite_autre.trim() : values.nationalite };
+    delete submittedValues.nationalite_autre;
+    Object.entries(submittedValues).forEach(([key, value]) => form.set(key, value));
     form.set("token", token);
     if (!requestId.current) requestId.current = crypto.randomUUID();
     form.set("requestId", requestId.current); form.set("exactitude_confirmee", "true"); form.set("website", "");
@@ -120,13 +129,14 @@ export default function WorkerRegistrationPage() {
               <Field label="Nom" required><input autoComplete="family-name" required maxLength={100} value={values.nom} onChange={(e) => change("nom", e.target.value)} /></Field>
               <Field label="Postnom" required><input required maxLength={100} value={values.postnom} onChange={(e) => change("postnom", e.target.value)} /></Field>
               <Field label="Prénom" required><input autoComplete="given-name" required maxLength={100} value={values.prenom} onChange={(e) => change("prenom", e.target.value)} /></Field>
-              <Field label="Sexe" required><select required value={values.sexe} onChange={(e) => change("sexe", e.target.value)}><option value="">Sélectionner</option><option>Femme</option><option>Homme</option><option>Autre</option></select></Field>
+              <Field label="Sexe" required><select required value={values.sexe} onChange={(e) => change("sexe", e.target.value)}><option value="">Sélectionner</option><option value="M">Masculin (M)</option><option value="F">Féminin (F)</option></select></Field>
               <Field label="Date de naissance"><input type="date" value={values.date_naissance} onChange={(e) => change("date_naissance", e.target.value)} /></Field>
               <Field label="État civil"><select value={values.etat_civil} onChange={(e) => change("etat_civil", e.target.value)}><option value="">Sélectionner (facultatif)</option><option>Célibataire</option><option>Marié(e)</option><option>Veuf/Veuve</option><option>Autre</option></select></Field>
               <Field label="Téléphone principal" required><input type="tel" autoComplete="tel" required maxLength={24} value={values.telephone} onChange={(e) => change("telephone", e.target.value)} placeholder="+243 …" /></Field>
               <Field label="Téléphone secondaire"><input type="tel" maxLength={24} value={values.telephone_secondaire} onChange={(e) => change("telephone_secondaire", e.target.value)} /></Field>
               <Field label="Adresse de résidence" required><input required maxLength={250} value={values.adresse} onChange={(e) => change("adresse", e.target.value)} /></Field>
-              <Field label="Commune" required><input required maxLength={100} value={values.commune} onChange={(e) => change("commune", e.target.value)} /></Field>
+              <Field label="Commune de Kinshasa" required><select required value={values.commune} onChange={(e) => change("commune", e.target.value)}><option value="">Choisir une commune</option>{kinshasaCommunes.map((commune) => <option key={commune} value={commune}>{commune}</option>)}</select></Field>
+              <Field label="Nationalité" required><select required value={values.nationalite} onChange={(e) => change("nationalite", e.target.value)}><option value="Congolaise">Congolaise</option><option value="Autre">Autre nationalité</option></select>{values.nationalite === "Autre" && <input aria-label="Précisez votre nationalité" required maxLength={100} style={{ marginTop: 8 }} value={values.nationalite_autre} onChange={(e) => change("nationalite_autre", e.target.value)} placeholder="Ex. Angolaise" />}</Field>
               <Field label="Quartier"><input maxLength={100} value={values.quartier} onChange={(e) => change("quartier", e.target.value)} /></Field>
               <Field label="Adresse électronique (facultative)"><input type="email" autoComplete="email" maxLength={254} value={values.email} onChange={(e) => change("email", e.target.value)} /><span className="field-hint">Pour confirmer vous-même une présence à une réunion, indiquez une adresse que vous consultez. Le code sera envoyé à l’adresse validée et enregistrée dans votre dossier. Sans e-mail, l’administration pourra faire le pointage manuellement.</span></Field>
             </div>
@@ -158,7 +168,7 @@ export default function WorkerRegistrationPage() {
         </form>}
         {step === 2 && <>
           <section className="form-section"><SectionTitle icon={<CheckCircle2 size={17} />} title={isCorrection ? "Vérifiez les corrections" : "Vérifiez vos informations"} description="Vous pouvez revenir en arrière et corriger votre formulaire avant l’envoi." />
-            <div className="summary-list">{[["Nom complet", `${values.nom} ${values.postnom} ${values.prenom}`], ["Téléphone", values.telephone], ["E-mail", values.email || "Non renseigné"], ["Adresse", `${values.adresse}, ${values.commune}${values.quartier ? ` · ${values.quartier}` : ""}`], ["Photo", photo ? photo.name : "Aucune photo"], ["Départements", departmentNames.join(" · ")], ["Service", [values.fonction, values.date_debut_service].filter(Boolean).join(" · ") || "Non renseigné"]].map(([label, value]) => <div className="summary-row" key={label}><strong>{label}</strong><span>{value}</span></div>)}</div>
+            <div className="summary-list">{[["Nom complet", `${values.nom} ${values.postnom} ${values.prenom}`], ["Sexe", values.sexe === "M" ? "Masculin (M)" : "Féminin (F)"], ["Nationalité", values.nationalite === "Autre" ? values.nationalite_autre : values.nationalite], ["Téléphone", values.telephone], ["E-mail", values.email || "Non renseigné"], ["Adresse", `${values.adresse}, ${values.commune}${values.quartier ? ` · ${values.quartier}` : ""}`], ["Photo", photo ? photo.name : "Aucune photo"], ["Départements", departmentNames.join(" · ")], ["Service", [values.fonction, values.date_debut_service].filter(Boolean).join(" · ") || "Non renseigné"]].map(([label, value]) => <div className="summary-row" key={label}><strong>{label}</strong><span>{value}</span></div>)}</div>
             {photoUrl && <img src={photoUrl} alt="Photo sélectionnée" style={{ width: 70, height: 84, objectFit: "cover", borderRadius: 8, marginTop: 15 }} />}
           </section>
           <div className="notice" style={{ margin: "18px 0" }}><LockKeyhole size={16} />Vos informations ne sont visibles que par les personnes autorisées dans le cadre de leurs fonctions.</div>

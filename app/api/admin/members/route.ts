@@ -3,13 +3,14 @@ import { z } from "zod";
 import { getAuthContext, hasProfilePermission, requirePermission, requireDepartmentAccess, requireAnyPermission } from "@/lib/api/auth";
 import { errorResponse, validationResponse } from "@/lib/api/respond";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import { kinshasaCommunes } from "@/lib/kinshasa-communes";
 
 export const runtime = "nodejs";
 const memberSchema = z.object({
   nom: z.string().trim().min(1).max(100), postnom: z.string().trim().min(1).max(100), prenom: z.string().trim().min(1).max(100),
-  sexe: z.enum(["Femme", "Homme", "Autre"]), date_naissance: z.string().optional().or(z.literal("")), etat_civil: z.string().max(50).optional(),
+  sexe: z.enum(["M", "F"]), date_naissance: z.string().optional().or(z.literal("")), etat_civil: z.string().max(50).optional(),
   telephone: z.string().trim().min(7).max(24).regex(/^[+0-9().\s-]+$/), telephone_secondaire: z.string().max(24).optional(),
-  adresse: z.string().trim().min(1).max(250), commune: z.string().trim().min(1).max(100), quartier: z.string().max(100).optional(),
+  adresse: z.string().trim().min(1).max(250), commune: z.enum(kinshasaCommunes), nationalite: z.string().trim().max(100).optional().or(z.literal("")), quartier: z.string().max(100).optional(),
   email: z.union([z.string().email().max(254), z.literal(""), z.undefined()]), frequentation_depuis: z.string().max(100).optional(),
   date_debut_service: z.string().optional().or(z.literal("")), fonction: z.string().max(150).optional(), responsable_actuel: z.string().max(150).optional(),
   observations: z.string().max(2000).optional(), categories: z.array(z.enum(["member", "worker", "visitor"])).min(1).max(3),
